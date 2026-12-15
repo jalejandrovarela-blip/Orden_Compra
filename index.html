@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Órdenes de compra</title>
+<meta name="claude:search" content="App de teléfono para capturar órdenes de compra con toques: se elige el proveedor y los productos en mosaicos, se ajustan cantidades con más y menos, y se toma foto de la cotización o nota como respaldo. Separa una orden en pesos y otra en dólares, permite agregar proveedores y productos nuevos, y envía las órdenes a una hoja de cálculo en la nube. Parecida a un carrito de compras o a una app de pedidos.">
+<meta name="theme-color" content="#4fb3e8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:#4fb3e8;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e9f2fb);--mute:light-dark(#50627a,#9db2c8);--line:light-dark(#d5e3ef,#24394f);--card:light-dark(#f2f8fd,#112338);--band:light-dark(#4fb3e8,#143c5e);--bink:light-dark(#0b1726,#eaf4fd);--acc:#ff7a1a;--ok:light-dark(#1d7a4c,#6fd6a1);--warn:light-dark(#a3520c,#ffb37a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--band);color:var(--bink);padding:14px 16px 12px}
+.hwrap,main{max-width:1100px;margin:0 auto}
+.hrow{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:30px}
+.seg{display:inline-flex;background:light-dark(#ffffff66,#0b172699);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:0 14px;min-height:40px;border-radius:9px;font-weight:600;color:inherit}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.steps{display:flex;gap:6px;margin-top:12px}
+.steps button{flex:1;border:0;border-radius:10px;min-height:44px;background:light-dark(#ffffff55,#0b172677);color:var(--bink);font-weight:600;font-size:15px}
+.steps button[aria-current=step]{background:var(--ink);color:var(--bg)}
+main{padding:14px 16px}
+.sample{font-size:13px;color:var(--mute);margin:0 0 10px}
+.search{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);margin-bottom:10px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{position:relative;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px;min-height:120px;display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer}
+.tile.on{border:2px solid var(--acc)}
+.tile .av{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;font:600 17px Outfit,sans-serif}
+.tile b{font-weight:600;line-height:1.25}
+.tile small{color:var(--mute);font-size:13px;line-height:1.3}
+.tile.add{border-style:dashed;align-items:center;justify-content:center;text-align:center;color:var(--ink)}
+.tile.add .plus{font:600 34px Outfit,sans-serif;color:var(--acc);line-height:1}
+.star{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mute)}
+.star[aria-pressed=true]{color:var(--acc)}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;background:var(--acc);color:#fff;vertical-align:middle}
+.badge.soft{background:var(--line);color:var(--ink)}
+.badge.ok{background:var(--ok);color:var(--bg)}
+.qty{display:flex;align-items:center;gap:4px;margin-top:auto}
+.qty button,.qbtn{width:44px;height:44px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:600 24px/1 Outfit,sans-serif;flex:none}
+.qty span{flex:1;text-align:center;font:600 20px Outfit,sans-serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 16px;min-height:44px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.sm{min-height:40px;padding:0 12px;font-size:14px}
+.pick{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:10px;background:var(--card)}
+.pick .av{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#fff;font:600 15px Outfit,sans-serif;flex:none}
+.pick div{flex:1}
+.link{border:0;background:none;color:var(--acc);font-weight:600;min-height:44px;padding:0 6px}
+.line{border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;background:var(--card)}
+.lhead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.lrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.num{width:110px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);font-size:17px;text-align:right}
+.num.q{width:80px;text-align:center}
+.imp{margin-left:auto;font:600 18px Outfit,sans-serif}
+.miss{color:var(--warn);font-size:13px;font-weight:600}
+details.tax summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
+label.f{display:block;font-weight:600;margin:16px 0 2px}
+.txt{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:16px}
+.cam{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;border:2px dashed var(--sky);border-radius:16px;font-weight:600;cursor:pointer;margin-top:6px}
+.cam svg{width:28px;height:28px}
+.photo{display:flex;gap:12px;align-items:center;margin-top:8px}
+.photo img{width:96px;height:96px;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.tot{border-radius:16px;padding:14px;margin:12px 0;background:var(--band);color:var(--bink)}
+.tot h3{font-size:18px;margin-bottom:6px}
+.tot .r{display:flex;justify-content:space-between}
+.tot .big{font:600 26px Outfit,sans-serif}
+.split{border-left:4px solid var(--acc);padding:8px 12px;background:var(--card);border-radius:8px;margin:10px 0;font-size:15px}
+.bar{position:fixed;left:0;right:0;bottom:64px;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px;z-index:5}
+.bar .in{max-width:1100px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.bar .sum{flex:1;font-size:14px;line-height:1.3}
+.bar .sum b{font-size:16px}
+.go{min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font:600 18px Outfit,sans-serif;padding:0 22px}
+.go:disabled{opacity:.45}
+.ghost{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 16px;font-weight:600}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;height:64px;background:var(--ink);display:flex;z-index:6}
+nav.tabs button{flex:1;border:0;background:none;color:var(--bg);opacity:.65;font-weight:600;font-size:14px}
+nav.tabs button[aria-current=page]{opacity:1;box-shadow:inset 0 4px 0 var(--acc)}
+.ord{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;background:var(--card);width:100%;text-align:left}
+.ord .m{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font:600 15px Outfit,sans-serif;color:#fff;flex:none}
+.ord div{flex:1}
+.ord .t{font:600 17px Outfit,sans-serif;text-align:right}
+.mx{background:#1f6fb2}.us{background:#1d7a4c}
+.sync{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-radius:14px;padding:12px;margin-bottom:12px;background:var(--card);border:1px solid var(--line)}
+.sheet{position:fixed;inset:0;background:#0b172699;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .box{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px 24px}
+.sheet h2{font-size:24px;margin-bottom:8px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts>*{flex:1}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.n,th.n{text-align:right}
+textarea.txt{min-height:120px;font:13px/1.4 ui-monospace,monospace}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:20;max-width:90vw;font-weight:500}
+.toast[hidden]{display:none}
+section h2{font-size:24px;margin:8px 0}
+section h3{font-size:18px;margin:16px 0 6px}
+p.note{color:var(--mute);font-size:14px}
+.big-img{width:100%;border-radius:12px;margin-top:8px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.tile,.chip,.go{transition:transform .08s}.tile:active,.chip:active,.go:active{transform:scale(.97)}}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.who button{min-height:40px;border:0;border-radius:10px;background:light-dark(#ffffff66,#0b172699);padding:0 12px;font-weight:600;color:inherit}
+.pins{display:flex;justify-content:center;gap:14px;margin:10px 0 16px}
+.pins i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
+.pins i.f{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:0 auto}
+.pad button{min-height:64px;border:1px solid var(--line);border-radius:16px;background:var(--card);font:600 26px Outfit,sans-serif}
+.rfcbox{border:2px solid var(--acc);border-radius:14px;padding:12px;margin-bottom:10px}
+.guide h3{margin-top:22px}.guide li{margin:4px 0}.guide code{background:var(--card);padding:1px 5px;border-radius:5px}
+.guide pre{background:var(--card);padding:12px;border-radius:10px;font-size:13px}
+.hidden-nav nav.tabs,.hidden-nav .bar,.hidden-nav #steps{display:none!important}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div class="hwrap">
+<div class="hrow"><h1>Orden de compra</h1><div class="hrow" style="gap:8px"><div class="seg" id="emp" role="group" aria-label="Empresa"></div><div class="who" id="who"></div></div></div>
+<div class="steps" id="steps"></div>
+</div></header>
+<main>
+<section id="v-login" hidden></section>
+<section id="v-nueva"><div id="stage"></div></section>
+<section id="v-ordenes" hidden></section>
+<section id="v-ajustes" hidden></section>
+<section id="v-guia" hidden class="guide"></section>
+</main>
+<div class="bar" id="bar"><div class="in"><div class="sum" id="sum"></div><button class="go" id="go"></button></div></div>
+<nav class="tabs" id="tabs"></nav>
+<div class="sheet" id="sheet" hidden><div class="box" id="sbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const KV=(()=>{let db=null;
+ const open=()=>new Promise(res=>{try{const r=indexedDB.open('ordenes-compra',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>res();r.onblocked=()=>res()}catch(e){res()}});
+ const tx=(m,f)=>new Promise((res,rej)=>{let q;try{const t=db.transaction('kv',m);q=f(t.objectStore('kv'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}catch(e){rej(e)}});
+ return{open,
+  async get(k,d){if(db){try{const v=await tx('readonly',s=>s.get(k));return v===undefined?d:v}catch(e){}}return LS.get('oc.'+k,d)},
+  async set(k,v){if(db){try{await tx('readwrite',s=>s.put(v,k));return true}catch(e){return false}}return LS.set('oc.'+k,v)},
+  async del(k){if(db){try{await tx('readwrite',s=>s.delete(k))}catch(e){}}else try{localStorage.removeItem('oc.'+k)}catch(e){}}}})();
+const put=(k,v)=>KV.set(k,v).then(ok=>{if(!ok)toast('No se pudo guardar en el teléfono: revisa el espacio');return ok});
+const fmt=n=>(Number(n)||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money=(n,m)=>(m==='USD'?'US$ ':'$ ')+fmt(n);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const nowL=()=>{const d=new Date();return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const nice=s=>{if(!s)return'';const[y,m,d]=String(s).slice(0,10).split('-').map(Number);if(!y)return String(s);return new Date(y,m-1,d).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const ini=s=>String(s||'?').replace(/\(.*?\)/g,'').trim().split(/\s+/).filter(w=>w.length>2||/^[A-Z0-9]/.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const fmtQ=q=>Number(num(q).toFixed(3)).toLocaleString('es-MX');
+const RFCRE=/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/;
+function parseCSV(t){const rows=[];let r=[],f='',q=false;t=String(t||'');for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){r.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);f='';if(r.some(x=>x.trim()))rows.push(r);r=[]}else f+=c}r.push(f);if(r.some(x=>x.trim()))rows.push(r);if(!rows.length)return[];const h=rows.shift().map(x=>x.trim().toLowerCase());return rows.map(a=>Object.fromEntries(h.map((k,i)=>[k,(a[i]??'').trim()])))}
+const cell=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCSV=(cols,rows)=>[cols.join(','),...rows.map(r=>cols.map(c=>cell(r[c])).join(','))].join('\n');
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pbk(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:120000},k,256))}
+async function mkVer(pin){const s=hex(crypto.getRandomValues(new Uint8Array(16)));return{s,h:await pbk(pin,s)}}
+async function chkVer(pin,v){return!!(v&&v.s)&&await pbk(pin,v.s)===v.h}
+
+const EMP=[{k:'INV',n:'INVERMESA',s:'INVERMESA'},{k:'SUN',n:'Sunrise Greenhouse',s:'Sunrise'}];
+const CATS={'Fertilizantes':'#2f8f5b','Agroquímicos':'#c8414f','Empaque':'#b7791f','Sustrato':'#8a6440','Mantenimiento':'#3e6aa6','Combustible':'#d9611a','Limpieza':'#22899c','Otros':'#5d6b7d'};
+const UNID=['PZA','KG','LT','CAJA','MILLAR','M','M2','SERV'];
+const AREAS=['Invernadero','Empaque','Mantenimiento','Inocuidad','Administración'];
+const ALMS=['General','Agroquímicos','Empaque'];
+const ORIG=['Cotización','Nota a mano','Verbal'];
+const CONDS=['Contado','Crédito 15 días','Crédito 30 días','Crédito 60 días'];
+const ROLES={captura:'Captura',autoriza:'Autoriza',admin:'Administra'};
+const PCOLS=['clave','nombre','rfc','condiciones','moneda'];
+const RCOLS=['codigo','descripcion','unidad','precio','moneda','iva','ieps','categoria'];
+const DEF_PROV=`clave,nombre,rfc,condiciones,moneda
+P001,Agroquímicos del Norte (ejemplo),AAA010101AAA,Crédito 30 días,MXN
+P002,Empaques del Valle (ejemplo),BBB010101BBB,Crédito 15 días,MXN
+P003,Sustratos y Semillas (ejemplo),XEXX010101000,Contado,USD
+P004,Ferretería Industrial (ejemplo),CCC010101CCC,Contado,MXN
+P005,Combustibles de la Sierra (ejemplo),DDD010101DDD,Crédito 15 días,MXN
+P006,Químicos de Limpieza (ejemplo),,Crédito 30 días,MXN`;
+const DEF_PROD=`codigo,descripcion,unidad,precio,moneda,iva,ieps,categoria
+FER-001,Nitrato de calcio,KG,28.50,MXN,0,0,Fertilizantes
+FER-002,Nitrato de potasio,KG,34.00,MXN,0,0,Fertilizantes
+FER-003,Sulfato de magnesio,KG,19.80,MXN,0,0,Fertilizantes
+AGQ-014,Fungicida (ejemplo),LT,4450.00,MXN,0,7,Agroquímicos
+AGQ-020,Insecticida (ejemplo),LT,1780.00,MXN,0,6,Agroquímicos
+EMP-011,Caja de cartón 11 lb,PZA,18.90,MXN,16,0,Empaque
+EMP-020,Etiqueta PLU,MILLAR,310.00,MXN,16,0,Empaque
+EMP-031,Inserto para caja,PZA,2.40,MXN,16,0,Empaque
+SUS-003,Bloque de fibra de coco,PZA,4.80,USD,0,0,Sustrato
+SUS-007,Semilla de tomate (sobre 1000),PZA,180.00,USD,0,0,Sustrato
+MAN-002,Guantes de nitrilo,CAJA,210.00,MXN,16,0,Mantenimiento
+MAN-010,Tornillo autorroscante 1/4 pulg,CAJA,145.00,MXN,16,0,Mantenimiento
+COM-001,Diésel,LT,25.80,MXN,16,0,Combustible
+LIM-004,Hipoclorito de sodio 13%,LT,14.20,MXN,16,0,Limpieza`;
+
+let prefs=LS.get('oc.prefs',{});prefs={emp:'INV',url:'',disp:'',dispNom:'',dev:'',me:'',...prefs};delete prefs.token;
+if(!prefs.dev){prefs.dev=Math.random().toString(36).slice(2,5).toUpperCase();LS.set('oc.prefs',prefs)}
+const savePrefs=()=>LS.set('oc.prefs',prefs);
+let cat,base,nuevos,favs,seq,orders,users,pv,ses,draft,me=null,baja=false,devs=[],sinUsu=false;
+const cloud=()=>!!(prefs.url&&prefs.disp);
+const sesOk=id=>!!(ses[id]&&ses[id].vence>Date.now());
+const pubU=u=>({id:u.id,nombre:u.nombre,clave:String(u.clave),rol:u.rol,activo:String(u.activo).toUpperCase()!=='NO'});
+async function api(accion,data){const r=await fetch(prefs.url,{method:'POST',body:JSON.stringify({accion,disp:prefs.disp,...data})});const j=await r.json();if(j.baja)baja=true;else if(j.ok)baja=false;return j}
+let step=1,view='nueva',catF='Todas',q1='',q2='',ordF='Todas',q3='',sh={},pinBuf='';
+const blank=()=>({empresa:prefs.emp,prov:null,lines:[],area:'',almacen:'',origen:'',entrega:'',sol:me?me.nombre:'',obs:'',foto:'',fotoId:'',id:'',folio:'',grupo:''});
+const save=()=>put('draft',draft);
+const allProv=()=>[...base.prov,...nuevos.prov.map(p=>({...p,nuevo:true}))];
+const allProd=()=>[...base.prod,...nuevos.prod.map(p=>({...p,nuevo:true}))];
+const provKey=p=>p.clave||p.nombre;
+const pColor=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return`hsl(${h} 45% 40%)`};
+const cColor=c=>CATS[c]||CATS.Otros;
+const canAuth=()=>me&&(me.rol==='admin'||me.rol==='autoriza');
+const isAdmin=()=>me&&me.rol==='admin';
+function uses(){const p={},r={};for(const o of orders){const k=provKey(o.prov||{});p[k]=(p[k]||0)+1;for(const l of o.lines)r[l.codigo]=(r[l.codigo]||0)+1}return{p,r}}
+function lastPrice(code){for(const o of orders)for(const l of o.lines)if(l.codigo===code&&num(l.precio)>0)return{p:num(l.precio),m:l.moneda};return null}
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3200)}
+function sums(lines){const g={};for(const l of lines){const q=num(l.cant);if(q<=0)continue;const m=l.moneda||'MXN';const s=g[m]||(g[m]={sub:0,ieps:0,iva:0,n:0,sinp:0});const imp=q*num(l.precio),e=imp*num(l.ieps)/100;s.sub+=imp;s.ieps+=e;s.iva+=(imp+e)*num(l.iva)/100;s.n++;if(num(l.precio)<=0)s.sinp++}for(const m in g)g[m].tot=g[m].sub+g[m].ieps+g[m].iva;return g}
+const curs=g=>['MXN','USD'].filter(m=>g[m]);
+const r2=n=>Math.round(n*100)/100;
+
+/* ---------- login ---------- */
+function renderLogin(){
+ const v=$('#v-login'),act=users.filter(u=>u.activo);
+ const con=`<h3>Nube</h3><p class="note">${cloud()?`Este teléfono está conectado como <b>${esc(prefs.dispNom)}</b>.${baja?' <span class="miss">Fue dado de baja; pide al administrador un código nuevo.</span>':''}`:'Este teléfono todavía no está conectado. Lo que se capture así es de prueba y no se sube.'}</p><div class="acts"><button class="ghost" data-act="connect">${cloud()?'Conectar con otro código':'Conectar a la nube'}</button></div>`;
+ const adminForm=`<label class="f" for="a-n">Nombre</label><input class="txt" id="a-n" autocomplete="name"><label class="f" for="a-p">PIN de 4 números</label><input class="txt" id="a-p" inputmode="numeric" maxlength="4" type="password" autocomplete="off"><div class="acts"><button class="go" data-act="mkAdmin">Crear administrador</button></div>`;
+ if(cloud()&&!act.length){v.innerHTML=sinUsu?`<h2>Primer administrador</h2><p class="note">La hoja todavía no tiene usuarios. Crea al administrador; queda guardado en la hoja. Necesita señal.</p>${adminForm}${con}`:`<h2>Faltan los usuarios</h2><p class="note">Los usuarios se descargan de la hoja en la nube. Necesita señal.</p><div class="acts"><button class="ghost" data-act="sync">Descargar usuarios</button></div>${con}`;return}
+ if(!users.length){v.innerHTML=`<h2>Primera vez en este teléfono</h2><p class="note">Conecta el teléfono a la nube con el código que te dé el administrador. Para probar sin nube, crea un administrador aquí o usa los usuarios de prueba.</p><div class="acts"><button class="go" data-act="connect">Conectar a la nube</button></div><h3>Probar sin nube</h3>${adminForm.replace('class="go" data-act="mkAdmin"','class="ghost" data-act="mkAdmin"')}<p class="note">O crea 5 usuarios de prueba (un administrador, uno que autoriza y tres que capturan), todos con PIN 1234.</p><div class="acts"><button class="ghost" data-act="demoUsers">Usar usuarios de prueba</button></div>`;return}
+ v.innerHTML=`<h2>¿Quién captura?</h2><p class="sample">Toca tu nombre y escribe tu PIN.</p><div class="grid">${act.map(u=>`<div class="tile" role="button" tabindex="0" data-act="pickUser" data-id="${esc(u.id)}"><span class="av" style="background:${pColor(u.nombre)}">${esc(ini(u.nombre))}</span><b>${esc(u.nombre)}</b><small>${esc(ROLES[u.rol]||u.rol)}</small></div>`).join('')}</div>${con}`;
+}
+function pinSheet(u){pinBuf='';sh={user:u.id};openSheet(`<h2>${esc(u.nombre)}</h2><p class="note" style="text-align:center">Escribe tu PIN</p><div class="pins" id="pins"></div><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="pk" data-v="${n}">${n}</button>`).join('')}<button data-act="close" style="font-size:16px">Cancelar</button><button data-act="pk" data-v="0">0</button><button data-act="pk" data-v="del" style="font-size:16px">Borrar</button></div>`,true);drawPins()}
+function drawPins(){const p=$('#pins');if(p)p.innerHTML=[0,1,2,3].map(i=>`<i class="${i<pinBuf.length?'f':''}"></i>`).join('')}
+async function tryPin(){const u=users.find(x=>x.id===sh.user);if(!u)return;const pin=pinBuf;
+ if(!(window.crypto&&crypto.subtle)){toast('La app necesita abrirse con https para revisar el PIN');return}
+ const fail=m=>{pinBuf='';drawPins();toast(m||'PIN incorrecto')};
+ if(cloud()&&navigator.onLine){let j=null;toast('Revisando…');try{j=await api('entrar',{uid:u.id,pin})}catch(e){}
+  if(j){if(!j.ok){if(j.codigo==='baja_usuario'||j.codigo==='sin_pin'){delete pv[u.id];delete ses[u.id];await put('pv',pv);await put('ses',ses)}return fail(j.error)}
+   ses[u.id]=j.sesion;pv[u.id]=await mkVer(pin);await put('ses',ses);await put('pv',pv);return enter(u)}}
+ if(cloud()&&!sesOk(u.id))return fail(pv[u.id]?'Tu sesión venció: entra cuando haya señal':'La primera vez que entras en este teléfono necesitas señal');
+ if(await chkVer(pin,pv[u.id]))enter(u);else fail()}
+function enter(u){me=u;prefs.me=u.id;savePrefs();closeSheet();if(!draft.sol)draft.sol=u.nombre;render();syncNow(true)}
+async function demoUsers(){const L=[['Alex (prueba)','AX','admin'],['Autoriza (prueba)','AU','autoriza'],['Capturista 1','C1','captura'],['Capturista 2','C2','captura'],['Capturista 3','C3','captura']];toast('Creando usuarios…');
+ users=[];pv={};for(const[n,c,r]of L){const id='u-'+uid();users.push({id,nombre:n,clave:c,rol:r,activo:true});pv[id]=await mkVer('1234')}await put('users',users);await put('pv',pv);render()}
+function connectSheet(){openSheet(`<h2>Conectar a la nube</h2><p class="note">Pide un código al administrador. Sale en Ajustes de un teléfono ya conectado, o en el menú Órdenes de compra de la hoja de Google. Sirve una sola vez y vence en 24 horas.</p><label class="f" for="c-u">Dirección de Apps Script</label><input class="txt" id="c-u" value="${esc(prefs.url)}" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"><label class="f" for="c-c">Código</label><input class="txt" id="c-c" maxlength="9" style="text-transform:uppercase" autocomplete="off"><label class="f" for="c-n">Nombre de este teléfono</label><input class="txt" id="c-n" value="${esc(prefs.dispNom)}" placeholder="Ej. Teléfono de Juan" autocomplete="off"><div class="acts"><button class="ghost" data-act="close">Cancelar</button><button class="go" data-act="doConnect">Conectar</button></div>`)}
+async function doConnect(){const url=$('#c-u').value.trim(),c=$('#c-c').value.trim().toUpperCase(),n=$('#c-n').value.trim();
+ if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url))return toast('La dirección debe empezar con https://script.google.com/');
+ if(!c)return toast('Escribe el código');if(!n)return toast('Ponle nombre al teléfono');if(!navigator.onLine)return toast('Conectar necesita señal');
+ let j;try{const r=await fetch(url,{method:'POST',body:JSON.stringify({accion:'registrar',codigo:c,nombre:n})});j=await r.json()}catch(e){return toast('No hubo conexión con esa dirección')}
+ if(!j.ok)return toast(j.error||'No se pudo conectar');
+ if(!cloud()){users=[];await put('users',users)}
+ prefs.url=url;prefs.disp=j.dispositivo;prefs.dispNom=j.nombre;prefs.me='';baja=false;savePrefs();
+ pv={};ses={};me=null;await put('pv',pv);await put('ses',ses);
+ closeSheet();toast('Teléfono conectado como '+j.nombre);view='nueva';await syncNow(true);render()}
+
+/* ---------- nueva orden ---------- */
+function renderEmp(){$('#emp').innerHTML=EMP.map(e=>`<button data-act="emp" data-k="${e.k}" aria-pressed="${draft.empresa===e.k}">${esc(e.s)}</button>`).join('')}
+function renderWho(){$('#who').innerHTML=me?`<span>${esc(me.nombre)}</span><button data-act="logout">Cambiar</button>`:''}
+function renderSteps(){const s=$('#steps');if(view!=='nueva'||!me){s.hidden=true;return}s.hidden=false;
+ s.innerHTML=['Proveedor','Productos','Revisar'].map((t,i)=>`<button data-act="step" data-s="${i+1}" ${step===i+1?'aria-current="step"':''}>${i+1}. ${t}</button>`).join('')}
+function provTile(p){const k=provKey(p);return`<div class="tile ${draft.prov&&provKey(draft.prov)===k?'on':''}" role="button" tabindex="0" data-act="pickProv" data-k="${esc(k)}"><button class="star" data-act="favP" data-k="${esc(k)}" aria-pressed="${!!favs.p[k]}" aria-label="Favorito">★</button><span class="av" style="background:${pColor(p.nombre)}">${esc(ini(p.nombre))}</span><b>${esc(p.nombre)}</b><small>${p.rfc?esc(p.rfc):'<span class="miss">Sin RFC</span>'}${p.nuevo?' <span class="badge">Nuevo</span>':''}</small></div>`}
+function prodTile(p){const l=draft.lines.find(x=>x.codigo===p.codigo);const lp=lastPrice(p.codigo);const pr=lp?lp.p:num(p.precio),pm=lp?lp.m:(p.moneda||'MXN');
+ return`<div class="tile ${l?'on':''}" role="button" tabindex="0" data-act="inc" data-c="${esc(p.codigo)}"><button class="star" data-act="favR" data-c="${esc(p.codigo)}" aria-pressed="${!!favs.r[p.codigo]}" aria-label="Favorito">★</button><span class="av" style="background:${cColor(p.categoria)}">${esc(String(p.codigo).split('-')[0].slice(0,3))}</span><b>${esc(p.descripcion)}</b><small>${esc(p.unidad)}${pr>0?' · '+money(pr,pm):''}${p.nuevo?' <span class="badge">Nuevo</span>':''}</small>${l?`<div class="qty"><button data-act="dec" data-c="${esc(p.codigo)}" aria-label="Menos">−</button><span>${esc(fmtQ(l.cant))}</span><button data-act="inc" data-c="${esc(p.codigo)}" aria-label="Más">+</button></div>`:''}</div>`}
+function sortBy(list,keyf,fav,cnt,name){return list.slice().sort((a,b)=>(!!fav[keyf(b)]-!!fav[keyf(a)])||((cnt[keyf(b)]||0)-(cnt[keyf(a)]||0))||String(name(a)).localeCompare(name(b),'es'))}
+function renderG1(){const u=uses(),q=q1.toLowerCase();const L=sortBy(allProv(),provKey,favs.p,u.p,p=>p.nombre).filter(p=>!q||(p.nombre+' '+p.rfc+' '+p.clave).toLowerCase().includes(q));
+ $('#g1').innerHTML=`<div class="tile add" role="button" tabindex="0" data-act="newProv"><span class="plus">+</span><b>Proveedor nuevo</b><small>Nombre y RFC</small></div>`+L.map(provTile).join('')}
+function renderG2(){const u=uses(),q=q2.toLowerCase();const L=sortBy(allProd(),p=>p.codigo,favs.r,u.r,p=>p.descripcion).filter(p=>(catF==='Todas'||(p.categoria||'Otros')===catF)&&(!q||(p.descripcion+' '+p.codigo).toLowerCase().includes(q)));
+ $('#g2').innerHTML=`<div class="tile add" role="button" tabindex="0" data-act="newProd"><span class="plus">+</span><b>Producto nuevo</b><small>Descripción y unidad</small></div>`+L.map(prodTile).join('');renderBar()}
+function provPick(){const p=draft.prov;return`<div class="pick"><span class="av" style="background:${pColor(p.nombre)}">${esc(ini(p.nombre))}</span><div><b>${esc(p.nombre)}</b>${p.nuevo?' <span class="badge">Nuevo</span>':''}<br><small style="color:var(--mute)">${p.rfc?esc(p.rfc):(p.rfcPend?'RFC pendiente':'Sin RFC')} · ${esc(p.condiciones||'Sin condiciones')}</small></div><button class="link" data-act="step" data-s="1">Cambiar</button></div>`}
+function chips(act,list,val,sm){return`<div class="chips">${list.map(x=>`<button class="chip ${sm?'sm':''}" data-act="${act}" data-v="${esc(x)}" aria-pressed="${val===x}">${esc(x)}</button>`).join('')}</div>`}
+function renderStage(){
+ const st=$('#stage');
+ if(step===1){st.innerHTML=`<p class="sample">${draft.id?`Editando ${esc(draft.folio)}. `:''}Toca al proveedor. Tus favoritos y los que más usas salen primero.</p><input class="search" id="q1" type="search" placeholder="Buscar proveedor o RFC" value="${esc(q1)}" autocomplete="off"><div class="grid" id="g1"></div>`;renderG1()}
+ else if(step===2){const cs=['Todas',...Object.keys(CATS).filter(c=>allProd().some(p=>(p.categoria||'Otros')===c))];
+  st.innerHTML=provPick()+chips('catF',cs,catF,true)+`<input class="search" id="q2" type="search" placeholder="Buscar producto" value="${esc(q2)}" autocomplete="off"><div class="grid" id="g2"></div>`;renderG2()}
+ else renderReview();
+ renderBar()}
+function lineHTML(l,i){const imp=num(l.cant)*num(l.precio);return`<div class="line"><div class="lhead"><div><b>${esc(l.desc)}</b>${l.nuevo?' <span class="badge">Nuevo</span>':''}<br><small style="color:var(--mute)">${esc(l.codigo)}</small></div><div class="seg" style="background:var(--line)">${['MXN','USD'].map(m=>`<button data-act="lcur" data-i="${i}" data-v="${m}" aria-pressed="${l.moneda===m}">${m}</button>`).join('')}</div></div>
+ <div class="lrow"><button class="qbtn" data-act="ldec" data-i="${i}" aria-label="Menos">−</button><input class="num q" inputmode="decimal" data-f="cant" data-i="${i}" value="${esc(fmtQ(l.cant))}" aria-label="Cantidad"><button class="qbtn" data-act="linc" data-i="${i}" aria-label="Más">+</button><span>${esc(l.unidad)}</span></div>
+ <div class="lrow"><span>Precio</span><input class="num" inputmode="decimal" data-f="precio" data-i="${i}" value="${num(l.precio)?num(l.precio):''}" placeholder="0.00" aria-label="Precio unitario"><span class="imp" id="imp${i}">${money(imp,l.moneda)}</span></div>
+ ${num(l.precio)<=0?'<div class="miss">Falta precio. Puedes guardarla así y ponerlo después.</div>':''}
+ <details class="tax"><summary>IVA ${num(l.iva)}%${num(l.ieps)?` · IEPS ${num(l.ieps)}%`:''}</summary><div class="chips">${[0,8,16].map(v=>`<button class="chip sm" data-act="liva" data-i="${i}" data-v="${v}" aria-pressed="${num(l.iva)===v}">IVA ${v}%</button>`).join('')}</div><label>IEPS % <input class="num q" inputmode="decimal" data-f="ieps" data-i="${i}" value="${num(l.ieps)||''}" placeholder="0"></label></details></div>`}
+function totHTML(){const g=sums(draft.lines),c=curs(g);if(!c.length)return'';
+ return c.map(m=>{const s=g[m];return`<div class="tot"><h3>Orden en ${m==='USD'?'dólares':'pesos'}</h3><div class="r"><span>Subtotal</span><span>${money(s.sub,m)}</span></div>${s.ieps?`<div class="r"><span>IEPS</span><span>${money(s.ieps,m)}</span></div>`:''}<div class="r"><span>IVA</span><span>${money(s.iva,m)}</span></div><div class="r big"><span>Total</span><span>${money(s.tot,m)}</span></div></div>`}).join('')+(c.length>1?`<div class="split">Hay productos en pesos y en dólares. Al guardar se crean dos órdenes, cada una con su folio.</div>`:'')}
+function rfcBox(){const p=draft.prov;if(p.rfc)return'';return`<div class="rfcbox"><b>Este proveedor no tiene RFC.</b> Si viene en la cotización o en la nota, escríbelo aquí.<input class="txt" id="frfc" style="margin-top:8px;text-transform:uppercase" placeholder="RFC de 12 o 13 caracteres" autocomplete="off" value="${esc(p.rfcTmp||'')}"><div class="chips"><button class="chip sm" data-act="rfcPend" aria-pressed="${!!p.rfcPend}">No lo tengo, queda pendiente</button></div></div>`}
+function renderReview(){const st=$('#stage');if(!draft.prov){step=1;return renderStage()}
+ const today=ymd(new Date()),opts=[['Hoy',today],['Mañana',inDays(1)],['En 1 semana',inDays(7)]];
+ st.innerHTML=provPick()+rfcBox()+(draft.lines.length?draft.lines.map(lineHTML).join(''):'<p class="note">Todavía no hay productos.</p>')+`<button class="ghost" data-act="step" data-s="2" style="width:100%">+ Agregar productos</button><div id="tots">${totHTML()}</div>
+ <label class="f">Foto de la cotización o nota</label>${draft.foto?`<div class="photo"><img src="${esc(draft.foto)}" alt="Foto adjunta"><button class="ghost" data-act="rmFoto">Quitar foto</button></div>`:`<label class="cam"><input type="file" accept="image/*" capture="environment" id="fin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Tomar foto</label>`}
+ <label class="f">Origen</label>${chips('origen',ORIG,draft.origen)}
+ <label class="f">Entrega</label><div class="chips">${opts.map(([t,v])=>`<button class="chip" data-act="entrega" data-v="${v}" aria-pressed="${draft.entrega===v}">${t}</button>`).join('')}<input type="date" class="chip" id="fent" value="${opts.some(o=>o[1]===draft.entrega)?'':esc(draft.entrega)}" aria-label="Otra fecha"></div>
+ <label class="f">Área</label>${chips('area',AREAS,draft.area)}
+ <label class="f">Almacén</label>${chips('almacen',ALMS,draft.almacen)}
+ <label class="f" for="fsol">Solicita</label><input class="txt" id="fsol" value="${esc(draft.sol)}" autocomplete="name">
+ <details style="margin-top:12px"><summary style="min-height:44px;display:flex;align-items:center;color:var(--mute)">Observaciones</summary><textarea class="txt" id="fobs" rows="3">${esc(draft.obs)}</textarea></details>
+ ${draft.id?`<div class="acts"><button class="ghost" data-act="cancelEdit">Dejar de editar</button></div>`:''}`}
+function renderBar(){const bar=$('#bar');if(view!=='nueva'||!me){bar.hidden=true;return}bar.hidden=false;
+ const g=sums(draft.lines),c=curs(g),n=draft.lines.filter(l=>num(l.cant)>0).length;
+ $('#sum').innerHTML=step===1?(draft.prov?`<b>${esc(draft.prov.nombre)}</b>`:'Elige un proveedor'):`<b>${n} producto${n===1?'':'s'}</b><br>${c.map(m=>money(g[m].tot,m)).join(' · ')||'Sin importe'}`;
+ const go=$('#go');if(step===1){go.textContent='Siguiente';go.disabled=!draft.prov}else if(step===2){go.textContent='Revisar';go.disabled=!n}else{go.textContent=c.length>1?'Guardar 2 órdenes':'Guardar';go.disabled=!n}}
+function addProd(code,d){const p=allProd().find(x=>x.codigo===code);if(!p)return;let l=draft.lines.find(x=>x.codigo===code);
+ if(!l){const lp=lastPrice(code);l={codigo:p.codigo,desc:p.descripcion,unidad:p.unidad||'PZA',cant:0,precio:lp?lp.p:num(p.precio),moneda:(lp&&lp.m)||p.moneda||(draft.prov&&draft.prov.moneda)||'MXN',iva:num(p.iva),ieps:num(p.ieps),cat:p.categoria||'Otros',nuevo:!!p.nuevo};draft.lines.push(l)}
+ l.cant=Math.max(0,num(l.cant)+d);if(l.cant===0)draft.lines=draft.lines.filter(x=>x!==l);save()}
+
+function openSheet(h){$('#sbox').innerHTML=h;$('#sheet').hidden=false;const f=$('#sbox input:not([type=file])');if(f)setTimeout(()=>f.focus(),60)}
+function closeSheet(){$('#sheet').hidden=true;$('#sbox').innerHTML=''}
+function reChip(act,v){for(const b of document.querySelectorAll(`#sbox [data-act="${act}"]`))b.setAttribute('aria-pressed',b.dataset.v===v)}
+function newProvSheet(){sh={cond:'Contado',mon:'MXN',pend:false};openSheet(`<h2>Proveedor nuevo</h2><label class="f" for="np-n">Nombre o razón social</label><input class="txt" id="np-n" autocomplete="off"><label class="f" for="np-r">RFC</label><input class="txt" id="np-r" autocomplete="off" style="text-transform:uppercase" placeholder="12 o 13 caracteres"><div class="chips"><button class="chip sm" data-act="shPend" aria-pressed="false">No lo tengo, queda pendiente</button></div><label class="f">Condiciones</label>${chips('shCond',CONDS,sh.cond,true)}<label class="f">Moneda</label>${chips('shMon',['MXN','USD'],sh.mon,true)}<p class="note">Queda marcado como nuevo para darlo de alta después en tu base de datos.</p><div class="acts"><button class="ghost" data-act="close">Cancelar</button><button class="go" data-act="saveProv">Usar este proveedor</button></div>`)}
+function newProdSheet(){sh={uni:'PZA',cat:'Otros',mon:(draft.prov&&draft.prov.moneda)||'MXN',iva:16};openSheet(`<h2>Producto nuevo</h2><label class="f" for="nr-d">Descripción</label><input class="txt" id="nr-d" autocomplete="off"><label class="f">Unidad</label>${chips('shUni',UNID,sh.uni,true)}<label class="f">Tipo</label>${chips('shCat',Object.keys(CATS),sh.cat,true)}<label class="f">Moneda</label>${chips('shMon',['MXN','USD'],sh.mon,true)}<label class="f">IVA</label>${chips('shIva',['0','8','16'],String(sh.iva),true)}<label class="f" for="nr-p">Precio (opcional)</label><input class="num" id="nr-p" inputmode="decimal" placeholder="0.00"><p class="note">Queda marcado como nuevo para darlo de alta después en tu base de datos.</p><div class="acts"><button class="ghost" data-act="close">Cancelar</button><button class="go" data-act="saveProd">Agregar a la orden</button></div>`)}
+
+async function guardar(){
+ const ls=draft.lines.filter(l=>num(l.cant)>0);
+ if(!draft.prov)return toast('Elige un proveedor');
+ if(!ls.length)return toast('Agrega al menos un producto');
+ const p=draft.prov;
+ if(!p.rfc){const r=String(p.rfcTmp||'').trim().toUpperCase();if(r){if(!RFCRE.test(r)){toast('Revisa el RFC: 12 o 13 caracteres, como en la factura');return}p.rfc=r;p.rfcPend=false;const n=nuevos.prov.find(x=>x.clave===p.clave);if(n){n.rfc=r;n.rfcPend=false;n.sent=0;put('nuevos',nuevos)}}else if(!p.rfcPend){toast('Escribe el RFC o márcalo pendiente');return}}
+ if(!String(draft.sol).trim())draft.sol=me.nombre;
+ let fotoId=draft.fotoId||'';
+ if(draft.foto){fotoId=fotoId||'f-'+uid();if(!await put('f:'+fotoId,draft.foto)){fotoId=''}}
+ const grupo=draft.grupo||uid(),by={};
+ for(const l of ls)(by[l.moneda]||(by[l.moneda]=[])).push({...l,cant:num(l.cant),precio:num(l.precio)});
+ const cs=['MXN','USD'].filter(m=>by[m]);
+ const keep=draft.id?orders.find(o=>o.id===draft.id):null;
+ const keepCur=keep?(by[keep.moneda]?keep.moneda:cs[0]):null;
+ const made=[],emp=draft.empresa;
+ for(const m of cs){let o;
+  if(keep&&m===keepCur)o=keep;
+  else{const sk=emp+'-'+me.clave;seq[sk]=(seq[sk]||0)+1;o={id:'o-'+uid(),folio:`OC-${emp}-${me.clave}-${String(seq[sk]).padStart(4,'0')}`,fecha:nowL(),estado:'Por autorizar',autorizo:'',capturo:me.nombre,capturo_id:me.id,dispositivo:prefs.dispNom||prefs.dev,prueba:!cloud()};orders.unshift(o)}
+  const {rfcTmp,...prov}=p;
+  Object.assign(o,{empresa:emp,moneda:m,prov,lines:by[m],area:draft.area,almacen:draft.almacen,origen:draft.origen,entrega:draft.entrega,sol:String(draft.sol).trim(),obs:draft.obs,fotoId,grupo,sync:o.sync==='rech'&&o.estado!=='Por autorizar'&&!canAuth()?'rech':'pend',modifico_id:me.id,mod:nowL()});delete o.syncErr;
+  made.push(o)}
+ await put('seq',seq);const ok=await put('orders',orders);
+ draft=blank();save();step=1;q1='';q2='';catF='Todas';
+ const online=navigator.onLine;
+ openSheet(`<h2>${made.length>1?'Se guardaron 2 órdenes':'Orden guardada'}</h2>${made.map(o=>{const s=sums(o.lines)[o.moneda];return`<div class="ord"><span class="m ${o.moneda==='USD'?'us':'mx'}">${o.moneda}</span><div><b>${esc(o.folio)}</b><br><small>${esc(o.prov.nombre)}</small></div><span class="t">${money(s?s.tot:0,o.moneda)}</span></div>`}).join('')}<p class="note">${ok?'Guardada en este teléfono.':'No se pudo guardar en el teléfono.'} ${!cloud()?'Este teléfono no está conectado a la nube: queda como prueba.':online?'Se está subiendo a la nube.':'Sin internet: se sube sola cuando vuelva la señal.'}</p><div class="acts"><button class="ghost" data-act="toOrders">Ver órdenes</button><button class="go" data-act="close">Otra orden</button></div>`);
+ render();syncNow(true)}
+
+/* ---------- órdenes ---------- */
+function orderCard(o){const s=sums(o.lines)[o.moneda]||{tot:0,sinp:0};return`<button class="ord" data-act="openOrd" data-id="${esc(o.id)}"><span class="m ${o.moneda==='USD'?'us':'mx'}">${esc(o.moneda)}</span><div><b>${esc(o.folio)}</b> <span class="badge ${o.estado==='Autorizada'?'ok':'soft'}">${esc(o.estado)}</span><br><small>${esc(o.prov.nombre)} · ${esc(nice(o.fecha))} · ${esc(o.capturo||'')}</small>${s.sinp?'<br><span class="miss">Falta precio</span>':''}${!o.prov.rfc?'<br><span class="miss">RFC pendiente</span>':''}${o.syncErr?`<br><span class="miss">${esc(o.syncErr)}</span>`:''}</div><span class="t">${money(s.tot,o.moneda)}<br><small style="font:400 12px Inter;color:var(--mute)">${o.prueba?'Prueba':o.sync==='ok'?'En la nube':o.sync==='rech'?'No se subió':'En el teléfono'}</small></span></button>`}
+const ordList=()=>{const q=q3.toLowerCase();return orders.filter(o=>(ordF==='Todas'||o.estado===ordF)&&(!q||(o.folio+' '+o.prov.nombre+' '+(o.prov.rfc||'')).toLowerCase().includes(q)))};
+function renderOrders(){const v=$('#v-ordenes'),pend=orders.filter(o=>o.sync!=='ok'&&!o.prueba).length;
+ v.innerHTML=`<h2>Órdenes</h2><div class="sync"><span>${!cloud()?'Este teléfono no está conectado a la nube':baja?'Este teléfono fue dado de baja':pend?`<b>${pend}</b> por subir a la nube`:'Todo está en la nube'}${navigator.onLine?'':' · sin internet'}</span><button class="ghost" data-act="sync">Subir ahora</button></div>${chips('ordF',['Todas','Por autorizar','Autorizada','Cancelada'],ordF,true)}<input class="search" id="q3" type="search" placeholder="Buscar folio, proveedor o RFC" value="${esc(q3)}"><div id="olist">${ordList().map(orderCard).join('')||'<p class="note">No hay órdenes todavía.</p>'}</div>${isAdmin()?`<h3>Copiar para otra base</h3><div class="acts"><button class="ghost" data-act="copyOrders">Copiar órdenes (CSV)</button></div><textarea class="txt" id="out" readonly hidden></textarea>`:''}`}
+function ordRow(o){const s=sums(o.lines)[o.moneda]||{sub:0,ieps:0,iva:0,tot:0};return{id:o.id,folio:o.folio,empresa:o.empresa,fecha:o.fecha,capturo:o.capturo||'',capturo_id:o.capturo_id||'',modifico_id:o.modifico_id||o.capturo_id||'',dispositivo:o.dispositivo||'',estado:o.estado,autorizo:o.autorizo||'',autorizo_id:o.autorizo_id||'',fecha_autoriza:o.fecha_aut||'',proveedor_clave:o.prov.clave||'',proveedor:o.prov.nombre,rfc:o.prov.rfc||'',rfc_pendiente:o.prov.rfc?'':'SI',proveedor_nuevo:o.prov.nuevo?'SI':'',condiciones:o.prov.condiciones||'',moneda:o.moneda,entrega:o.entrega||'',area:o.area||'',almacen:o.almacen||'',origen:o.origen||'',solicita:o.sol||'',observaciones:o.obs||'',subtotal:r2(s.sub),ieps:r2(s.ieps),iva:r2(s.iva),total:r2(s.tot),grupo:o.grupo||'',foto_id:o.fotoId||'',modificada:o.mod||''}}
+function lineRows(o){return o.lines.map((l,i)=>{const imp=num(l.cant)*num(l.precio),e=imp*num(l.ieps)/100,iv=(imp+e)*num(l.iva)/100;return{orden_id:o.id,folio:o.folio,renglon:i+1,codigo:l.codigo,descripcion:l.desc,producto_nuevo:l.nuevo?'SI':'',cantidad:num(l.cant),unidad:l.unidad,precio:num(l.precio),importe:r2(imp),ieps_pct:num(l.ieps),ieps:r2(e),iva_pct:num(l.iva),iva:r2(iv),total:r2(imp+e+iv),moneda:o.moneda,rfc:o.prov.rfc||''}})}
+function ordersCSV(){const rows=[];for(const o of orders){const h=ordRow(o);for(const l of lineRows(o))rows.push({...h,...l,total_orden:h.total,total:l.total})}
+ return toCSV(['folio','empresa','fecha','capturo','estado','autorizo','proveedor','rfc','rfc_pendiente','proveedor_nuevo','condiciones','moneda','entrega','area','almacen','origen','solicita','renglon','codigo','descripcion','producto_nuevo','cantidad','unidad','precio','importe','ieps_pct','ieps','iva_pct','iva','total','total_orden','observaciones'],rows)}
+function copyOut(text){const t=$('#out');if(t){t.hidden=false;t.value=text}if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast('Copiado'),()=>toast('Selecciona el texto y cópialo'));else toast('Selecciona el texto y cópialo')}
+async function ordSheet(o){const s=sums(o.lines)[o.moneda]||{sub:0,ieps:0,iva:0,tot:0};const f=o.fotoId?await KV.get('f:'+o.fotoId,''):'';const canEdit=o.estado!=='Autorizada'||canAuth();
+ openSheet(`<h2>${esc(o.folio)} <span class="badge ${o.moneda==='USD'?'ok':'soft'}">${esc(o.moneda)}</span></h2><p style="margin:0"><b>${esc(o.prov.nombre)}</b>${o.prov.nuevo?' <span class="badge">Nuevo</span>':''}<br><small style="color:var(--mute)">${o.prov.rfc?esc(o.prov.rfc):'RFC pendiente'} · ${esc(o.prov.condiciones||'')} · ${esc((EMP.find(e=>e.k===o.empresa)||{}).n)}</small></p>
+ <table class="stack" style="margin-top:10px"><thead><tr><th>Producto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Importe</th></tr></thead><tbody>${o.lines.map(l=>`<tr><td>${esc(l.desc)}${l.nuevo?' <span class="badge">Nuevo</span>':''}</td><td class="n">${esc(fmtQ(l.cant))} ${esc(l.unidad)}</td><td class="n">${num(l.precio)?money(l.precio,o.moneda):'<span class="miss">Falta</span>'}</td><td class="n">${money(num(l.cant)*num(l.precio),o.moneda)}</td></tr>`).join('')}</tbody></table>
+ <div class="tot"><div class="r"><span>Subtotal</span><span>${money(s.sub,o.moneda)}</span></div>${s.ieps?`<div class="r"><span>IEPS</span><span>${money(s.ieps,o.moneda)}</span></div>`:''}<div class="r"><span>IVA</span><span>${money(s.iva,o.moneda)}</span></div><div class="r big"><span>Total</span><span>${money(s.tot,o.moneda)}</span></div></div>
+ <table class="stack"><thead><tr><th>Dato</th><th>Valor</th></tr></thead><tbody>${[['Fecha',nice(o.fecha)],['Capturó',o.capturo],['Solicita',o.sol],['Entrega',nice(o.entrega)],['Área',o.area],['Almacén',o.almacen],['Origen',o.origen],['Autorizó',o.autorizo],['Observaciones',o.obs],['Nube',o.prueba?'Prueba, no se sube':o.sync==='ok'?'Subida':(o.syncErr||'Pendiente de subir')]].filter(r=>r[1]).map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>
+ ${f?`<img class="big-img" src="${esc(f)}" alt="Foto de respaldo">`:''}
+ ${canAuth()?`<label class="f">Estado</label>${chips('estado',['Por autorizar','Autorizada','Cancelada'],o.estado)}`:''}
+ <div class="acts">${canEdit?`<button class="ghost" data-act="editOrd" data-id="${esc(o.id)}">Editar</button>`:''}<button class="ghost" data-act="dupOrd" data-id="${esc(o.id)}">Repetir</button>${isAdmin()?`<button class="ghost" data-act="delOrd" data-id="${esc(o.id)}">Eliminar</button>`:''}<button class="go" data-act="close">Listo</button></div>`);sh={ord:o.id}}
+
+/* ---------- ajustes ---------- */
+function renderAjustes(){const v=$('#v-ajustes');if(!isAdmin()){v.innerHTML='<h2>Ajustes</h2><p class="note">Solo el administrador cambia los ajustes.</p>';return}
+ const np=nuevos.prov,nr=nuevos.prod,act=users.filter(u=>u.activo).length;
+ v.innerHTML=`<h2>Ajustes</h2>
+ <h3>Usuarios (${act} activos)</h3><div id="ulist">${users.map(u=>`<button class="ord" data-act="editUser" data-id="${esc(u.id)}"><span class="m" style="background:${pColor(u.nombre)}">${esc(u.clave)}</span><div><b>${esc(u.nombre)}</b><br><small>${esc(ROLES[u.rol]||u.rol)}${u.activo?'':' · desactivado'}</small></div></button>`).join('')}</div><div class="acts"><button class="ghost" data-act="newUser">+ Agregar usuario</button></div>
+ <h3>Nube</h3>${cloud()?`<p class="note">Este teléfono está conectado como <b>${esc(prefs.dispNom)}</b>. Cada teléfono tiene su propia clave. Si se pierde uno, dalo de baja aquí o en la pestaña Dispositivos de la hoja.</p>
+ <div class="acts"><button class="ghost" data-act="mkCode">Código para otro teléfono</button><button class="ghost" data-act="connect">Conectar con otro código</button></div>
+ <div id="dlist">${devs.map(x=>`<div class="pick" style="margin:8px 0"><div style="flex:1"><b>${esc(x.nombre)}</b>${x.este?' <span class="badge">Este teléfono</span>':''}<br><small style="color:var(--mute)">${x.activo==='SI'?'Activo':'Dado de baja'}${x.ultimo_uso?' · último uso '+esc(nice(x.ultimo_uso)):''}</small></div>${x.este?'':`<button class="ghost" data-act="devTog" data-id="${esc(x.id)}" data-v="${x.activo==='SI'?'NO':'SI'}">${x.activo==='SI'?'Dar de baja':'Reactivar'}</button>`}</div>`).join('')||'<p class="note">La lista de teléfonos se descarga cuando hay señal.</p>'}</div>`
+ :`<p class="note">Este teléfono no está conectado: lo que se captura es de prueba y no se sube.${location.hostname.endsWith('claude.ai')||location.hostname.endsWith('claudeusercontent.com')?' En esta vista previa la nube no funciona; funciona ya publicada en GitHub.':''}</p><div class="acts"><button class="ghost" data-act="connect">Conectar a la nube</button></div>`}
+ <h3>Proveedores y productos nuevos</h3><p class="note">${np.length} proveedores y ${nr.length} productos agregados desde el teléfono. También se suben a la nube en sus propias pestañas.</p>
+ ${np.length?`<table class="stack"><thead><tr><th>Proveedor</th><th>RFC</th><th>Condiciones</th></tr></thead><tbody>${np.map(p=>`<tr><td>${esc(p.nombre)}</td><td>${p.rfc?esc(p.rfc):'Pendiente'}</td><td>${esc(p.condiciones)}</td></tr>`).join('')}</tbody></table>`:''}
+ ${nr.length?`<table class="stack"><thead><tr><th>Producto</th><th>Unidad</th><th>Tipo</th></tr></thead><tbody>${nr.map(p=>`<tr><td>${esc(p.descripcion)}</td><td>${esc(p.unidad)}</td><td>${esc(p.categoria)}</td></tr>`).join('')}</tbody></table>`:''}
+ <div class="acts"><button class="ghost" data-act="copyNP">Copiar proveedores nuevos</button><button class="ghost" data-act="copyNR">Copiar productos nuevos</button></div><textarea class="txt" id="out" readonly hidden></textarea>
+ <h3>Catálogos</h3><p class="note">${base.prov.length} proveedores y ${base.prod.length} productos${cat&&cat.src==='nube'?', descargados de la hoja en la nube':cat&&cat.src==='manual'?', cargados a mano':' de ejemplo'}. Con la nube configurada, se descargan solos de las pestañas Proveedores y Productos.</p>
+ <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600">Pegar catálogos a mano (CSV)</summary>
+ <label class="f" for="tprov">Proveedores: ${PCOLS.join(', ')}</label><textarea class="txt" id="tprov">${esc(toCSV(PCOLS,base.prov))}</textarea>
+ <label class="f" for="tprod">Productos: ${RCOLS.join(', ')}</label><textarea class="txt" id="tprod">${esc(toCSV(RCOLS,base.prod))}</textarea>
+ <div class="acts"><button class="go" data-act="useCat">Usar estos catálogos</button><button class="ghost" data-act="resetCat">Volver al ejemplo</button></div></details>`}
+function userSheet(u){sh={uid:u?u.id:'',rol:u?u.rol:'captura',activo:u?u.activo:true};openSheet(`<h2>${u?'Usuario':'Usuario nuevo'}</h2><label class="f" for="us-n">Nombre</label><input class="txt" id="us-n" value="${esc(u?u.nombre:'')}" autocomplete="off"><label class="f" for="us-c">Clave para el folio (2 o 3 letras)</label><input class="txt" id="us-c" maxlength="3" style="text-transform:uppercase" value="${esc(u?u.clave:'')}" autocomplete="off"><label class="f">Puede</label>${chips('shRol',Object.values(ROLES),ROLES[sh.rol],true)}<label class="f" for="us-p">PIN de 4 números${u?' (déjalo vacío para no cambiarlo)':''}</label><input class="txt" id="us-p" inputmode="numeric" maxlength="4" type="password" autocomplete="off">${u?`<div class="chips"><button class="chip sm" data-act="shAct" aria-pressed="${!sh.activo}">Desactivado</button></div>`:''}<div class="acts"><button class="ghost" data-act="close">Cancelar</button><button class="go" data-act="saveUser">Guardar</button></div>`)}
+async function saveUser(){const n=$('#us-n').value.trim(),c=$('#us-c').value.trim().toUpperCase(),pin=$('#us-p').value.trim();
+ if(!n)return toast('Escribe el nombre');if(!/^[A-Z0-9]{2,3}$/.test(c))return toast('La clave son 2 o 3 letras o números');
+ if(users.some(x=>x.clave===c&&x.id!==sh.uid))return toast('Esa clave ya la tiene otro usuario');
+ let u=users.find(x=>x.id===sh.uid);if(!u&&!/^\d{4}$/.test(pin))return toast('El PIN son 4 números');if(pin&&!/^\d{4}$/.test(pin))return toast('El PIN son 4 números');
+ if(u&&u.id===me.id&&(sh.rol!=='admin'||!sh.activo))return toast('No puedes quitarte el permiso de administrador');
+ if(cloud()){if(!navigator.onLine)return toast('Cambiar usuarios necesita señal');let j;try{j=await api('usuario',{sesion:(ses[me.id]||{}).token,u:{id:sh.uid||'',nombre:n,clave:c,rol:sh.rol,activo:sh.activo?'SI':'NO',pin}})}catch(e){return toast('No hubo conexión con la nube')}
+  if(!j.ok)return toast(j.error);const nu=pubU(j.usuario),i=users.findIndex(x=>x.id===nu.id);if(i>=0)users[i]=nu;else users.push(nu);await put('users',users);
+  if(pin){delete pv[nu.id];delete ses[nu.id];await put('pv',pv);await put('ses',ses)}closeSheet();
+  if(pin&&nu.id===me.id){me=null;prefs.me='';savePrefs();toast('PIN cambiado: entra con el nuevo');render();return}
+  renderAjustes();toast('Usuario guardado en la nube');return}
+ if(!u){u={id:'u-'+uid()};users.push(u)}Object.assign(u,{nombre:n,clave:c,rol:sh.rol,activo:sh.activo,mod:nowL()});if(pin)pv[u.id]=await mkVer(pin);
+ await put('users',users);await put('pv',pv);closeSheet();renderAjustes();toast('Usuario guardado')}
+
+/* ---------- guía ---------- */
+const FIELDS=[['Folio','Automático en el teléfono: empresa, clave del usuario y consecutivo (OC-INV-AX-0001). No depende de la nube.'],['Empresa','Un toque arriba: INVERMESA o Sunrise'],['Fecha y quién capturó','Automáticos, con el usuario que entró con su PIN'],['Proveedor','Toque en su mosaico, o proveedor nuevo'],['RFC','Sale del proveedor. Si no tiene, se escribe de la nota o se marca pendiente'],['Condiciones de pago','Salen del proveedor'],['Producto','Toque en su mosaico, o producto nuevo'],['Cantidad','Botones más y menos, o se escribe'],['Unidad','Sale del producto'],['Precio unitario','El último que se pagó; se corrige con el teclado'],['Moneda','Toque MXN o USD por producto; se separa una orden por moneda'],['IVA e IEPS','Salen del producto; se cambian con un toque'],['Importe, subtotal, IVA, IEPS y total','Automáticos'],['Entrega','Hoy, mañana, en una semana u otra fecha'],['Área y almacén','Un toque'],['Origen','Cotización, nota a mano o verbal'],['Foto','Cámara, solo como respaldo'],['Solicita','Sale del usuario; se puede cambiar'],['Observaciones','Opcional'],['Estado y autorizó','Lo pone quien tiene permiso de autorizar, con un toque']];
+function renderGuia(){$('#v-guia').innerHTML=`<h2>Cómo funciona</h2>
+<h3>Campos de la orden</h3><p class="note">Casi todo se llena con toques o sale de los catálogos. Solo se escribe un precio que cambió, un RFC que viene en la nota, o los datos de un proveedor o producto nuevo.</p>
+<table class="stack"><thead><tr><th>Campo</th><th>Cómo se llena</th></tr></thead><tbody>${FIELDS.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join('')}</tbody></table>
+<h3>Sin internet</h3><p>La orden y su foto se guardan en el teléfono. La app abre y funciona sin señal, con los catálogos y usuarios guardados. En cuanto hay señal sube sola lo pendiente; también está el botón Subir ahora en Órdenes. Si se sube dos veces, la hoja no la duplica: cada orden tiene un identificador único.</p>
+<h3>Dónde vive la app</h3><ol><li>Los archivos van en un repositorio de GitHub con GitHub Pages. GitHub pone el certificado https gratis, así que la cámara, el modo sin internet y el ícono funcionan sin generar nada.</li><li>Cada usuario abre la liga una vez y toca Agregar a la pantalla de inicio.</li><li>En los teléfonos que no dejan agregar el ícono, se instala el APK que se arma con PWABuilder desde la misma liga.</li><li>El repositorio no lleva datos de la empresa: la dirección de la nube, los catálogos y los usuarios bajan de la hoja cuando se conecta el teléfono.</li></ol>
+<h3>La nube, en otra cuenta de Google</h3><ol><li>La persona dueña de la cuenta crea una hoja de Google, abre Extensiones, Apps Script, y pega el script.</li><li>Corre la preparación y publica el script como aplicación web. La preparación crea las pestañas, una carpeta de fotos y el primer código para registrar un teléfono.</li><li>Comparte la hoja y la carpeta contigo.</li><li>Cada teléfono se conecta una vez con la dirección y un código propio. El código sale en el menú Órdenes de compra de la hoja, o en Ajustes de un teléfono de administrador.</li></ol><h3>Seguridad</h3><ul><li><b>Clave por teléfono:</b> cada teléfono tiene la suya. Si se pierde uno, se da de baja en Ajustes o en la pestaña Dispositivos, y los demás siguen igual.</li><li><b>PIN:</b> lo revisa la hoja, no el teléfono. Se guarda revuelto con un secreto del script, así que ver la hoja no sirve para sacar los PIN.</li><li><b>Permisos:</b> la hoja solo acepta cambios de usuarios y teléfonos de un administrador, y cambios de estado de alguien que autoriza.</li><li><b>Sin señal:</b> quien ya entró con señal en un teléfono puede entrar ahí sin señal durante 30 días. Cada vez que hay señal se renueva sola.</li></ul>
+<h3>Tu servidor y tus catálogos</h3><p>Tu servidor descarga cada hora las pestañas Ordenes y Partidas con la misma dirección y su propia clave de servidor, que nunca va en un teléfono, y las mete a tu SQL. En sentido contrario, tu servidor escribe las pestañas Proveedores y Productos desde tu base, y los teléfonos las bajan solos.</p>
+<h3>Cruce con facturas del proveedor</h3><ul><li><b>Cómo se busca:</b> mismo RFC del proveedor, misma moneda, fecha de la factura entre la orden y 60 días después.</li><li><b>Cuánto puede variar:</b> el total cuadra si la diferencia es de 1 peso o del 1% como máximo.</li><li><b>Varias facturas para una orden:</b> se suman hasta cubrir el total; mientras falte, la orden queda Parcial.</li><li><b>Una factura para varias órdenes:</b> se busca la combinación de órdenes del mismo proveedor y moneda que sume el total.</li><li><b>Estados:</b> Sin factura, Parcial, Facturada, Diferencia de importe, Revisar a mano.</li><li>La hoja ya trae las columnas factura_uuid, factura_folio y estado_factura para que el servidor las llene.</li></ul>`}
+
+/* ---------- vistas ---------- */
+const VIEWS=['nueva','ordenes','ajustes','guia'];
+function render(){
+ document.body.classList.toggle('hidden-nav',!me);
+ $('#tabs').innerHTML=[['nueva','Nueva'],['ordenes','Órdenes'],...(isAdmin()?[['ajustes','Ajustes']]:[]),['guia','Guía']].map(([v,t])=>`<button data-v="${v}" ${v===view?'aria-current="page"':''}>${t}</button>`).join('');
+ if(!me){for(const s of VIEWS)$('#v-'+s).hidden=true;$('#v-login').hidden=false;renderLogin();renderEmp();renderWho();renderSteps();renderBar();return}
+ if(view==='ajustes'&&!isAdmin())view='nueva';
+ $('#v-login').hidden=true;for(const s of VIEWS)$('#v-'+s).hidden=s!==view;
+ renderEmp();renderWho();renderSteps();
+ if(view==='nueva')renderStage();else if(view==='ordenes')renderOrders();else if(view==='ajustes')renderAjustes();else renderGuia();
+ renderBar()}
+function go(v){view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();scrollTo(0,0)}
+
+/* ---------- nube ---------- */
+let syncing=false;
+async function syncNow(quiet){
+ if(syncing)return;if(!cloud()){if(!quiet)toast('Este teléfono no está conectado a la nube');return}
+ if(!navigator.onLine){if(!quiet)toast('Sin internet: se sube sola cuando vuelva la señal');return}
+ syncing=true;let sent=0,msg='';
+ try{
+  const pend=orders.filter(o=>o.sync!=='ok'&&o.sync!=='rech'&&!o.prueba),np=nuevos.prov.filter(p=>!p.sent),nr=nuevos.prod.filter(p=>!p.sent);
+  const sentF=await KV.get('fotosSent',{});
+  const chunks=[];for(let i=0;i<pend.length;i+=3)chunks.push(pend.slice(i,i+3));if(!chunks.length&&(np.length||nr.length))chunks.push([]);
+  for(const[ci,ch]of chunks.entries()){
+   const ph={};for(const o of ch)if(o.fotoId&&!sentF[o.fotoId]){const f=await KV.get('f:'+o.fotoId,'');if(f)ph[o.fotoId]=f}
+   const ids=new Set(me?[me.id]:[]);for(const o of ch)for(const k of[o.capturo_id,o.modifico_id,o.autorizo_id])if(k)ids.add(k);
+   const sesiones={};for(const k of ids)if(sesOk(k))sesiones[k]=ses[k].token;
+   const j=await api('guardar',{sesiones,ordenes:ch.map(ordRow),partidas:ch.flatMap(lineRows),fotos:ph,
+    proveedores_nuevos:ci?[]:np.map(p=>({clave:p.clave,nombre:p.nombre,rfc:p.rfc||'',rfc_pendiente:p.rfc?'':'SI',condiciones:p.condiciones||'',moneda:p.moneda||'',capturo:p.capturo||'',fecha:p.fecha||''})),
+    productos_nuevos:ci?[]:nr.map(p=>({codigo:p.codigo,descripcion:p.descripcion,unidad:p.unidad,precio:p.precio,moneda:p.moneda,iva:p.iva,ieps:p.ieps,categoria:p.categoria,capturo:p.capturo||'',fecha:p.fecha||''}))});
+   if(!j.ok)throw new Error(j.error||'la nube no aceptó los datos');
+   for(const s of j.guardadas||[]){const o=orders.find(x=>x.id===s.id);if(!o)continue;o.sync='ok';delete o.syncErr;Object.assign(o,{folio:s.folio||o.folio,estado:s.estado||o.estado,autorizo:s.autorizo||'',autorizo_id:s.autorizo_id||'',fecha_aut:s.fecha_autoriza||''});if(s.corregida)msg='Un cambio de estado no se aceptó: lo hace quien autoriza';sent++}
+   for(const r of j.rechazadas||[]){const o=orders.find(x=>x.id===r.id);if(!o)continue;if(r.motivo==='permiso'){o.sync='rech';o.syncErr=r.error}else{const u=users.find(x=>x.id===r.uid);o.syncErr=`Falta que ${u?u.nombre:'quien la capturó'} entre con señal en este teléfono`}}
+   for(const k of j.fotos||[])sentF[k]=1;
+   if(!ci&&j.nuevos){for(const p of np)p.sent=1;for(const p of nr)p.sent=1;await put('nuevos',nuevos)}
+   await put('orders',orders);await put('fotosSent',sentF)}
+  await pull();
+  if(!quiet)toast(msg||(sent?`Se subieron ${sent} órdenes a la nube`:'La nube está al día'));else if(msg)toast(msg);
+ }catch(e){if(!quiet)toast((baja?'':'No se pudo subir; queda en el teléfono y se reintenta. ')+e.message)}
+ syncing=false;if(view==='ordenes'||view==='ajustes'||!me)render()}
+// Usuarios (sin PIN), catálogos, sesiones renovadas y teléfonos
+async function pull(){const all={};for(const k in ses)all[k]=ses[k].token;
+ const d=await api('datos',{sesiones:all});if(!d.ok)throw new Error(d.error||'la nube no contestó');
+ sinUsu=!!d.sin_usuarios;if(d.dispositivo)prefs.dispNom=d.dispositivo;savePrefs();
+ users=(d.usuarios||[]).map(pubU);await put('users',users);
+ ses={};for(const k in d.sesiones||{})ses[k]=d.sesiones[k];for(const k in pv)if(!ses[k])delete pv[k];await put('ses',ses);await put('pv',pv);
+ if(me){const m=users.find(u=>u.id===me.id&&u.activo);if(!m||!ses[me.id]){me=null;prefs.me='';savePrefs();toast('Tu sesión terminó: vuelve a entrar con tu PIN')}else me=m}
+ devs=d.dispositivos||[];
+ if((d.proveedores||[]).length||(d.productos||[]).length){if(d.proveedores.length)base.prov=d.proveedores.map(x=>({...x,clave:String(x.clave||x.nombre)}));if(d.productos.length)base.prod=d.productos.map(x=>({...x,codigo:String(x.codigo)}));cat={...base,src:'nube'};await put('cat',cat)}}
+
+async function useCat(){const p=parseCSV($('#tprov').value),r=parseCSV($('#tprod').value);
+ if(!p.length||!('nombre'in p[0]))return toast('El CSV de proveedores necesita la columna nombre');
+ if(!r.length||!('descripcion'in r[0])||!('codigo'in r[0]))return toast('El CSV de productos necesita codigo y descripcion');
+ base={prov:p.map(x=>({...x,clave:x.clave||x.nombre})),prod:r};cat={...base,src:'manual'};await put('cat',cat);toast(`Listo: ${p.length} proveedores y ${r.length} productos`);renderAjustes()}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,d=t.dataset;
+ if(a!=='delOrd')delete document.body.dataset.arm;
+ switch(a){
+ case'mkAdmin':{const n=$('#a-n').value.trim(),p=$('#a-p').value.trim();if(!n)return toast('Escribe el nombre');if(!/^\d{4}$/.test(p))return toast('El PIN son 4 números');if(!(window.crypto&&crypto.subtle))return toast('La app necesita abrirse con https');
+  if(cloud()){if(!navigator.onLine)return toast('Crear al administrador necesita señal');let j;try{j=await api('primerAdmin',{nombre:n,pin:p,clave:(ini(n)+'X').slice(0,2)})}catch(e){return toast('No hubo conexión con la nube')}if(!j.ok)return toast(j.error);
+   const u=pubU(j.usuario);users=[u];sinUsu=false;ses[u.id]=j.sesion;pv[u.id]=await mkVer(p);await put('users',users);await put('ses',ses);await put('pv',pv);draft.sol=n;enter(u);break}
+  const id='u-'+uid();users=[{id,nombre:n,clave:(ini(n)+'X').slice(0,2),rol:'admin',activo:true}];pv={[id]:await mkVer(p)};await put('users',users);await put('pv',pv);draft.sol=n;enter(users[0]);break}
+ case'demoUsers':if(!(window.crypto&&crypto.subtle))return toast('La app necesita abrirse con https');await demoUsers();break;
+ case'pickUser':{const u=users.find(x=>x.id===d.id);if(u)pinSheet(u);break}
+ case'pk':if(d.v==='del')pinBuf=pinBuf.slice(0,-1);else if(pinBuf.length<4)pinBuf+=d.v;drawPins();if(pinBuf.length===4)tryPin();break;
+ case'logout':me=null;prefs.me='';savePrefs();view='nueva';render();break;
+ case'emp':if(draft.id&&draft.empresa!==d.k){toast('Una orden guardada no cambia de empresa');break}draft.empresa=d.k;prefs.emp=d.k;savePrefs();save();renderEmp();break;
+ case'step':{const s=+d.s;if(s>1&&!draft.prov)break;step=s;closeSheet();if(view!=='nueva')go('nueva');else{renderSteps();renderStage();scrollTo(0,0)}break}
+ case'pickProv':{const p=allProv().find(x=>provKey(x)===d.k);if(p){draft.prov={...p};save();step=2;renderSteps();renderStage();scrollTo(0,0)}break}
+ case'favP':favs.p[d.k]=!favs.p[d.k];put('favs',favs);renderG1();break;
+ case'favR':favs.r[d.c]=!favs.r[d.c];put('favs',favs);renderG2();break;
+ case'inc':addProd(d.c,1);renderG2();break;
+ case'dec':addProd(d.c,-1);renderG2();break;
+ case'catF':catF=d.v;renderStage();break;
+ case'newProv':newProvSheet();break;
+ case'newProd':newProdSheet();break;
+ case'shCond':sh.cond=d.v;reChip(a,d.v);break;
+ case'shMon':sh.mon=d.v;reChip(a,d.v);break;
+ case'shUni':sh.uni=d.v;reChip(a,d.v);break;
+ case'shCat':sh.cat=d.v;reChip(a,d.v);break;
+ case'shIva':sh.iva=+d.v;reChip(a,d.v);break;
+ case'shPend':sh.pend=!sh.pend;t.setAttribute('aria-pressed',sh.pend);break;
+ case'shRol':sh.rol=Object.keys(ROLES).find(k=>ROLES[k]===d.v);reChip(a,d.v);break;
+ case'shAct':sh.activo=!sh.activo;t.setAttribute('aria-pressed',!sh.activo);break;
+ case'saveProv':{const n=$('#np-n').value.trim(),r=$('#np-r').value.trim().toUpperCase();if(!n){toast('Escribe el nombre');break}
+  if(r&&!RFCRE.test(r)){toast('Revisa el RFC: 12 o 13 caracteres, como en la factura');break}if(!r&&!sh.pend){toast('Escribe el RFC o márcalo pendiente');break}
+  const p={clave:'NP-'+uid(),nombre:n,rfc:r,rfcPend:!r,condiciones:sh.cond,moneda:sh.mon,capturo:me.nombre,fecha:nowL()};nuevos.prov.push(p);put('nuevos',nuevos);draft.prov={...p,nuevo:true};save();closeSheet();step=2;renderSteps();renderStage();break}
+ case'saveProd':{const n=$('#nr-d').value.trim();if(!n){toast('Escribe la descripción');break}
+  const p={codigo:'NR-'+prefs.dev+'-'+uid().slice(-5).toUpperCase(),descripcion:n,unidad:sh.uni,precio:num($('#nr-p').value),moneda:sh.mon,iva:sh.iva,ieps:0,categoria:sh.cat,capturo:me.nombre,fecha:nowL()};nuevos.prod.push(p);put('nuevos',nuevos);addProd(p.codigo,1);closeSheet();if(step===2)renderG2();else renderStage();break}
+ case'rfcPend':draft.prov.rfcPend=!draft.prov.rfcPend;save();t.setAttribute('aria-pressed',draft.prov.rfcPend);break;
+ case'ldec':case'linc':{const l=draft.lines[+d.i];if(!l)break;l.cant=Math.max(0,num(l.cant)+(a==='linc'?1:-1));if(!l.cant)draft.lines.splice(+d.i,1);save();renderStage();break}
+ case'lcur':{const l=draft.lines[+d.i];if(l){l.moneda=d.v;save();renderStage()}break}
+ case'liva':{const l=draft.lines[+d.i];if(l){l.iva=+d.v;save();renderStage();const dt=document.querySelectorAll('details.tax')[+d.i];if(dt)dt.open=true}break}
+ case'origen':case'area':case'almacen':draft[a]=draft[a]===d.v?'':d.v;save();renderStage();break;
+ case'entrega':draft.entrega=d.v;save();renderStage();break;
+ case'rmFoto':draft.foto='';draft.fotoId='';save();renderStage();break;
+ case'cancelEdit':draft=blank();save();step=1;renderStage();renderSteps();break;
+ case'close':closeSheet();if(view==='ordenes')renderOrders();break;
+ case'toOrders':closeSheet();go('ordenes');break;
+ case'ordF':ordF=d.v;renderOrders();break;
+ case'openOrd':{const o=orders.find(x=>x.id===d.id);if(o)ordSheet(o);break}
+ case'estado':{const o=orders.find(x=>x.id===sh.ord);if(!o||!canAuth())break;o.estado=d.v;o.autorizo=d.v==='Autorizada'?me.nombre:(d.v==='Cancelada'?me.nombre+' (canceló)':'');o.autorizo_id=d.v==='Por autorizar'?'':me.id;o.modifico_id=me.id;o.fecha_aut=d.v==='Por autorizar'?'':nowL();o.sync='pend';delete o.syncErr;o.mod=nowL();await put('orders',orders);reChip('estado',d.v);toast(d.v==='Autorizada'?'Autorizada por '+me.nombre:'Estado: '+d.v);syncNow(true);break}
+ case'editOrd':{const o=orders.find(x=>x.id===d.id);if(!o)break;const f=o.fotoId?await KV.get('f:'+o.fotoId,''):'';draft={empresa:o.empresa,prov:{...o.prov},lines:o.lines.map(l=>({...l})),area:o.area,almacen:o.almacen,origen:o.origen,entrega:o.entrega,sol:o.sol,obs:o.obs,foto:f,fotoId:o.fotoId||'',id:o.id,folio:o.folio,grupo:o.grupo};save();closeSheet();step=3;go('nueva');break}
+ case'dupOrd':{const o=orders.find(x=>x.id===d.id);if(!o)break;draft={...blank(),empresa:o.empresa,prov:{...o.prov},lines:o.lines.map(l=>({...l})),area:o.area,almacen:o.almacen};save();closeSheet();step=3;go('nueva');toast('Copia lista: revisa cantidades y precios');break}
+ case'delOrd':{if(document.body.dataset.arm!==d.id){document.body.dataset.arm=d.id;t.textContent='Toca otra vez para eliminar';break}delete document.body.dataset.arm;orders=orders.filter(x=>x.id!==d.id);await put('orders',orders);closeSheet();renderOrders();toast('Se eliminó de este teléfono; en la nube sigue');break}
+ case'sync':syncNow(false);break;
+ case'copyOrders':copyOut(ordersCSV());break;
+ case'copyNP':copyOut(toCSV(['clave','nombre','rfc','condiciones','moneda'],nuevos.prov));break;
+ case'copyNR':copyOut(toCSV(RCOLS,nuevos.prod));break;
+ case'connect':connectSheet();break;
+ case'doConnect':doConnect();break;
+ case'mkCode':{if(!navigator.onLine)return toast('Necesita señal');let j;try{j=await api('codigo',{sesion:(ses[me.id]||{}).token})}catch(e){return toast('No hubo conexión con la nube')}if(!j.ok)return toast(j.error);openSheet(`<h2>Código para otro teléfono</h2><p style="font:600 34px Outfit,sans-serif;letter-spacing:4px;text-align:center;margin:18px 0">${esc(j.codigo)}</p><p class="note">En el teléfono nuevo: Conectar a la nube, la misma dirección de Apps Script y este código. Sirve una sola vez y vence en ${esc(j.horas)} horas.</p><div class="acts"><button class="go" data-act="close">Listo</button></div>`);break}
+ case'devTog':{if(!navigator.onLine)return toast('Necesita señal');let j;try{j=await api('dispositivo',{sesion:(ses[me.id]||{}).token,id:d.id,activo:d.v})}catch(e){return toast('No hubo conexión con la nube')}if(!j.ok)return toast(j.error);const x=devs.find(y=>y.id===d.id);if(x)x.activo=d.v;renderAjustes();toast(d.v==='NO'?'Teléfono dado de baja':'Teléfono reactivado');break}
+ case'useCat':useCat();break;
+ case'resetCat':base={prov:parseCSV(DEF_PROV),prod:parseCSV(DEF_PROD)};cat=null;await KV.del('cat');renderAjustes();toast('Catálogo de ejemplo');break;
+ case'newUser':userSheet(null);break;
+ case'editUser':userSheet(users.find(x=>x.id===d.id));break;
+ case'saveUser':saveUser();break;
+ }
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.tile[role=button]')){e.preventDefault();e.target.click()}if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet();if(sh.user&&!$('#sheet').hidden&&/^\d$/.test(e.key)&&pinBuf.length<4){pinBuf+=e.key;drawPins();if(pinBuf.length===4)tryPin()}});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+$('#go').addEventListener('click',()=>{if(step<3){step++;renderSteps();renderStage();scrollTo(0,0)}else guardar()});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='q1'){q1=t.value;renderG1()}else if(t.id==='q2'){q2=t.value;renderG2()}else if(t.id==='q3'){q3=t.value;$('#olist').innerHTML=ordList().map(orderCard).join('')}
+ else if(t.dataset.f){const l=draft.lines[+t.dataset.i];if(!l)return;l[t.dataset.f]=num(t.value);save();const im=$('#imp'+t.dataset.i);if(im)im.textContent=money(num(l.cant)*num(l.precio),l.moneda);$('#tots').innerHTML=totHTML();renderBar()}
+ else if(t.id==='fsol'){draft.sol=t.value;save()}else if(t.id==='fobs'){draft.obs=t.value;save()}
+ else if(t.id==='frfc'){draft.prov.rfcTmp=t.value.toUpperCase();save()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='fent'&&t.value){draft.entrega=t.value;save();renderStage()}
+ else if(t.dataset.f){renderStage()}
+ else if(t.id==='fin'&&t.files&&t.files[0]){const f=t.files[0],u=URL.createObjectURL(f),img=new Image();img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);draft.foto=c.toDataURL('image/jpeg',.65);draft.fotoId='';URL.revokeObjectURL(u);save();renderStage()};img.onerror=()=>toast('No se pudo leer la foto');img.src=u}});
+addEventListener('online',()=>{syncNow(true);if(view==='ordenes')renderOrders()});
+addEventListener('offline',()=>{if(view==='ordenes')renderOrders()});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view){view=v;render()}});
+setInterval(()=>{if(orders&&orders.some(o=>o.sync!=='ok'&&o.sync!=='rech'&&!o.prueba))syncNow(true)},120000);
+
+(async()=>{
+ $('#stage').innerHTML='<p class="note">Abriendo…</p>';
+ await KV.open();
+ cat=await KV.get('cat',null);
+ base={prov:cat?cat.prov:parseCSV(DEF_PROV),prod:cat?cat.prod:parseCSV(DEF_PROD)};
+ nuevos=await KV.get('nuevos',{prov:[],prod:[]});favs=await KV.get('favs',{p:{},r:{}});seq=await KV.get('seq',{});
+ orders=await KV.get('orders',[]);users=await KV.get('users',[]);pv=await KV.get('pv',{});ses=await KV.get('ses',{});
+ me=users.find(u=>u.id===prefs.me&&u.activo&&(!cloud()||sesOk(u.id)))||null;
+ draft=await KV.get('draft',null)||blank();
+ step=draft.prov?(draft.lines.length?3:2):1;
+ const v=location.hash.slice(1);if(VIEWS.includes(v))view=v;
+ render();
+ try{if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+ setTimeout(()=>syncNow(true),1200);
+})();
+}
+</script>
+</body></html>
